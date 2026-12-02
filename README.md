@@ -1,159 +1,235 @@
-# Turborepo starter
+# unplugin-tailwind-scoped
 
-This Turborepo starter is maintained by the Turborepo core team.
+[![npm version](https://img.shields.io/npm/v/unplugin-tailwind-scoped.svg)](https://www.npmjs.com/package/unplugin-tailwind-scoped)
 
-## Using this example
+Import Tailwind CSS as scoped `CSSStyleSheet` modules universally. Powered by [unplugin](https://github.com/unjs/unplugin).
 
-Run the following command:
+- Works with **Shadow DOM**, **Lit**, and **vanilla Web Components**
+- Zero global `<style>` or `.css` leakage — exports a constructable `CSSStyleSheet`
+- Full Tailwind CSS v4 support (`@theme`, `@utility`, `@apply`, `source(...)`)
+- Supports **Vite**, **Rollup**, **Rolldown**, **Webpack**, **Rspack**, and **esbuild**
 
-```sh
-npx create-turbo@latest
+```ts
+import tw from './tailwind.css?tailwind-scoped'
+
+// Vanilla Shadow DOM
+const shadow = this.attachShadow({ mode: 'open' })
+shadow.adoptedStyleSheets = [tw]
+
+// Lit
+class MyCard extends LitElement {
+  static styles = [tw]
+}
 ```
 
-## What's inside?
+## Install
 
-This Turborepo includes the following packages/apps:
-
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+```bash
+pnpm add -D unplugin-tailwind-scoped tailwindcss
 ```
 
-Without global `turbo`, use your package manager:
+<details>
+<summary>Vite</summary><br>
 
-```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import TailwindScoped from 'unplugin-tailwind-scoped/vite'
+
+export default defineConfig({
+  plugins: [
+    TailwindScoped(),
+  ],
+})
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+<br></details>
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+<details>
+<summary>Rollup</summary><br>
 
-```sh
-turbo build --filter=docs
+```ts
+// rollup.config.js
+import TailwindScoped from 'unplugin-tailwind-scoped/rollup'
+
+export default {
+  plugins: [
+    TailwindScoped(),
+  ],
+}
 ```
 
-Without global `turbo`:
+<br></details>
 
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+<details>
+<summary>Rolldown</summary><br>
+
+```ts
+// rolldown.config.js
+import TailwindScoped from 'unplugin-tailwind-scoped/rolldown'
+
+export default {
+  plugins: [
+    TailwindScoped(),
+  ],
+}
 ```
 
-### Develop
+<br></details>
 
-To develop all apps and packages, run the following command:
+<details>
+<summary>Webpack</summary><br>
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
+```js
+// webpack.config.js
+module.exports = {
+  plugins: [
+    require('unplugin-tailwind-scoped/webpack').default(),
+  ],
+}
 ```
 
-Without global `turbo`, use your package manager:
+<br></details>
 
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
+<details>
+<summary>Rspack</summary><br>
+
+```js
+// rspack.config.js
+module.exports = {
+  plugins: [
+    require('unplugin-tailwind-scoped/rspack').default(),
+  ],
+}
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+<br></details>
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+<details>
+<summary>esbuild</summary><br>
 
-```sh
-turbo dev --filter=web
+```ts
+// esbuild.config.ts
+import { build } from 'esbuild'
+import TailwindScoped from 'unplugin-tailwind-scoped/esbuild'
+
+build({
+  plugins: [
+    TailwindScoped(),
+  ],
+})
 ```
 
-Without global `turbo`:
+<br></details>
 
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
+## Usage
+
+Create your Tailwind CSS entry file as usual:
+
+```css
+/* src/tailwind.css */
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #6366f1;
+}
 ```
 
-### Remote Caching
+Import it with the `?tailwind-scoped` query wherever you need a `CSSStyleSheet`:
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+### Lit
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+```ts
+import { LitElement, html } from 'lit'
+import { customElement } from 'lit/decorators.js'
+import tw from './tailwind.css?tailwind-scoped'
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
+@customElement('my-card')
+export class MyCard extends LitElement {
+  static styles = [tw]
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
+  render() {
+    return html`
+      <div class="rounded-2xl bg-zinc-900 p-6 text-white">
+        <button class="rounded-lg bg-brand px-4 py-2">Click me</button>
+      </div>
+    `
+  }
+}
 ```
 
-Without global `turbo`, use your package manager:
+### Vanilla Web Component
 
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
+```ts
+import tw from './tailwind.css?tailwind-scoped'
+
+class VanillaBadge extends HTMLElement {
+  constructor() {
+    super()
+    const shadow = this.attachShadow({ mode: 'open' })
+    shadow.adoptedStyleSheets = [tw]
+    shadow.innerHTML = `
+      <span class="rounded-full bg-brand/20 px-2.5 py-0.5 text-xs text-brand">
+        Shadow DOM
+      </span>
+    `
+  }
+}
+
+customElements.define('vanilla-badge', VanillaBadge)
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+### Multiple Themes & Scoped Sources
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+Each `.css?tailwind-scoped` file compiles into its own independent `CSSStyleSheet`. You can combine this with Tailwind v4's `source(...)` to scope scanning per directory:
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+```css
+/* src/admin.css */
+@import "tailwindcss" source("./components/admin");
 
-```sh
-turbo link
+@theme {
+  --color-brand: #dc2626;
+}
 ```
 
-Without global `turbo`:
+## TypeScript
 
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
+Add the client type reference to your `vite-env.d.ts` (or `env.d.ts`):
+
+```ts
+/// <reference types="unplugin-tailwind-scoped/client" />
 ```
 
-## Useful Links
+Or add it to `tsconfig.json`:
 
-Learn more about the power of Turborepo:
+```json
+{
+  "compilerOptions": {
+    "types": ["unplugin-tailwind-scoped/client"]
+  }
+}
+```
 
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+## Configuration
+
+```ts
+TailwindScoped({
+  // Optimize and minify the compiled CSS (default: true)
+  optimize: true,
+  // Or fine-grained control:
+  // optimize: { minify: false },
+})
+```
+
+## Examples
+
+Check out the working example in [`examples/vite-lit`](./examples/vite-lit):
+
+```bash
+pnpm --dir examples/vite-lit install
+pnpm --dir examples/vite-lit run dev
+```
+
+## License
+
+[MIT](./LICENSE) License © 2026 [hcdo](https://github.com/hcdo7)
