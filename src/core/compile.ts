@@ -50,7 +50,8 @@ export async function compileTailwindScoped({
   }
 
   return `
-import { createScopedSheet } from "unplugin-tailwind-scoped/runtime";
-export default createScopedSheet(${JSON.stringify(css)});
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(${JSON.stringify(css)});
+export default sheet;
 `;
 }
