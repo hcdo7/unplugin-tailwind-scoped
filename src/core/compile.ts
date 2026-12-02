@@ -2,10 +2,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { compile, optimize } from "@tailwindcss/node";
 import { Scanner } from "@tailwindcss/oxide";
-import type { ResolvedOptions } from "./options.js";
+import type { ResolvedOptions, ScopedMode } from "./options.js";
+import { transformForShadowDom } from "./transform.js";
 
 export interface CompileContext {
   filePath: string;
+  mode: ScopedMode;
   rootDir: string;
   options: ResolvedOptions;
   onWatchFile?: (file: string) => void;
@@ -13,6 +15,7 @@ export interface CompileContext {
 
 export async function compileTailwindScoped({
   filePath,
+  mode,
   rootDir,
   options,
   onWatchFile,
@@ -45,13 +48,17 @@ export async function compileTailwindScoped({
 
   let css = compiler.build(candidates);
 
+  if (mode === "shadow-dom") {
+    css = transformForShadowDom(css);
+  }
+
   if (options.optimize) {
     css = optimize(css, { minify: options.minify }).code;
   }
 
   return `
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(${JSON.stringify(css)});
+const sheet = typeof CSSStyleSheet !== "undefined" ? new CSSStyleSheet() : null;
+sheet?.replaceSync(${JSON.stringify(css)});
 export default sheet;
 `;
 }

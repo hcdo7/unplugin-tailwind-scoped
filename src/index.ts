@@ -8,7 +8,7 @@ import {
   toVirtualId,
 } from "./core/virtual.js";
 
-export type { PluginOptions } from "./core/options.js";
+export type { PluginOptions, ScopedMode } from "./core/options.js";
 
 export const unplugin = createUnplugin((rawOptions: PluginOptions = {}) => {
   const options = resolveOptions(rawOptions);
@@ -26,14 +26,17 @@ export const unplugin = createUnplugin((rawOptions: PluginOptions = {}) => {
 
     resolveId(source, importer) {
       if (!isTailwindScopedQuery(source)) return null;
-      return toVirtualId(source, importer, rootDir);
+      return toVirtualId(source, importer, rootDir, options.mode);
     },
 
     async load(id) {
       if (!isVirtualId(id)) return null;
 
+      const { filePath, mode } = fromVirtualId(id);
+
       return compileTailwindScoped({
-        filePath: fromVirtualId(id),
+        filePath,
+        mode,
         rootDir,
         options,
         onWatchFile: (file) => this.addWatchFile(file),

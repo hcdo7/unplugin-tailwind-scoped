@@ -1,6 +1,6 @@
 import { LitElement, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
-import tw from "./tailwind.css?tailwind-scoped";
+import tw from "./tailwind.css?tailwind-scoped=shadow-dom";
 
 @customElement("my-card")
 export class MyCard extends LitElement {

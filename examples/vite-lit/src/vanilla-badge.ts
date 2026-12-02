@@ -1,4 +1,4 @@
-import tw from "./tailwind.css?tailwind-scoped";
+import tw from "./tailwind.css?tailwind-scoped=shadow-dom";
 
 export class VanillaBadge extends HTMLElement {
   constructor() {
