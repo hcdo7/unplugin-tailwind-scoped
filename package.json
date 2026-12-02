@@ -1,6 +1,28 @@
 {
   "name": "unplugin-tailwind-scoped",
   "version": "0.0.1",
+  "description": "Import Tailwind CSS as scoped CSSStyleSheets universally.",
+  "license": "MIT",
+  "author": "hcdo",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hcdo7/unplugin-tailwind-scoped.git"
+  },
+  "homepage": "https://github.com/hcdo7/unplugin-tailwind-scoped#readme",
+  "bugs": "https://github.com/hcdo7/unplugin-tailwind-scoped/issues",
+  "keywords": [
+    "unplugin",
+    "tailwindcss",
+    "shadow-dom",
+    "web-components",
+    "lit",
+    "css-stylesheet",
+    "adopted-stylesheets",
+    "vite",
+    "webpack",
+    "rollup",
+    "esbuild"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -43,7 +65,8 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "check-types": "tsc --noEmit",
-    "format": "prettier --write \"src/**/*.ts\""
+    "format": "prettier --write \"src/**/*.ts\"",
+    "prepublishOnly": "pnpm run build"
   },
   "dependencies": {
     "@tailwindcss/node": "^4.3.5",
