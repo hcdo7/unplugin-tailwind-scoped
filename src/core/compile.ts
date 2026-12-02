@@ -3,7 +3,7 @@ import path from "node:path";
 import { compile, optimize } from "@tailwindcss/node";
 import { Scanner } from "@tailwindcss/oxide";
 import type { ResolvedOptions, ScopedMode } from "./options.js";
-import { transformForShadowDom } from "./transform.js";
+import { transformScopedCss } from "./transform.js";
 
 export interface CompileContext {
   filePath: string;
@@ -46,14 +46,11 @@ export async function compileTailwindScoped({
     onWatchFile?.(file);
   }
 
-  let scopedCss = compiler.build(candidates);
-  let globalCss = "";
-
-  if (mode === "shadow-dom") {
-    const transformed = transformForShadowDom(scopedCss);
-    scopedCss = transformed.scopedCss;
-    globalCss = transformed.globalCss;
-  }
+  const rawCss = compiler.build(candidates);
+  let { scopedCss, globalCss, importRules } = transformScopedCss(
+    rawCss,
+    mode === "shadow-dom",
+  );
 
   if (options.optimize) {
     scopedCss = optimize(scopedCss, { minify: options.minify }).code;
@@ -62,7 +59,7 @@ export async function compileTailwindScoped({
     }
   }
 
-  const globalInjection =
+  const globalSheetInjection =
     options.injectGlobal && globalCss
       ? `
 if (typeof document !== "undefined" && typeof CSSStyleSheet !== "undefined") {
@@ -78,9 +75,27 @@ if (typeof document !== "undefined" && typeof CSSStyleSheet !== "undefined") {
 }`
       : "";
 
+  const importCss = importRules.join("\n");
+  const importInjection =
+    options.injectGlobal && importCss
+      ? `
+if (typeof document !== "undefined") {
+  const key = Symbol.for("unplugin-tailwind-scoped:imports");
+  const registry = (globalThis[key] ??= new Set());
+  const importCss = ${JSON.stringify(importCss)};
+  if (!registry.has(importCss)) {
+    registry.add(importCss);
+    const style = document.createElement("style");
+    style.setAttribute("data-tailwind-scoped-imports", "");
+    style.textContent = importCss;
+    document.head.appendChild(style);
+  }
+}`
+      : "";
+
   return `
 const sheet = typeof CSSStyleSheet !== "undefined" ? new CSSStyleSheet() : null;
-sheet?.replaceSync(${JSON.stringify(scopedCss)});${globalInjection}
+sheet?.replaceSync(${JSON.stringify(scopedCss)});${globalSheetInjection}${importInjection}
 export default sheet;
 `;
 }
