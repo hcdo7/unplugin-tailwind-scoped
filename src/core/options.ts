@@ -9,6 +9,13 @@ export interface PluginOptions {
   mode?: ScopedMode;
 
   /**
+   * Inject global-only CSS rules (`@property`, `@font-face`) into `document.adoptedStyleSheets`
+   * when using `shadow-dom` mode. Set to `false` if your app already loads Tailwind globally.
+   * @default true
+   */
+  injectGlobal?: boolean;
+
+  /**
    * Optimize and minify the output CSS.
    * @default true
    */
@@ -17,6 +24,7 @@ export interface PluginOptions {
 
 export interface ResolvedOptions {
   mode: ScopedMode;
+  injectGlobal: boolean;
   optimize: boolean;
   minify: boolean;
 }
@@ -30,6 +38,7 @@ export function resolveOptions(options: PluginOptions = {}): ResolvedOptions {
 
   return {
     mode: options.mode ?? "sheet",
+    injectGlobal: options.injectGlobal !== false,
     optimize: shouldOptimize,
     minify,
   };

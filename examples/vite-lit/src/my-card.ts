@@ -12,7 +12,7 @@ export class MyCard extends LitElement {
   render() {
     return html`
       <div
-        class="max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-zinc-100"
+        class="max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-zinc-100 shadow-lg"
       >
         <div class="mb-3 flex items-center justify-between gap-4">
           <h1 class="text-lg font-semibold">tailwindsd + Lit</h1>

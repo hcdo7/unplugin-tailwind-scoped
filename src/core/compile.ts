@@ -46,19 +46,41 @@ export async function compileTailwindScoped({
     onWatchFile?.(file);
   }
 
-  let css = compiler.build(candidates);
+  let scopedCss = compiler.build(candidates);
+  let globalCss = "";
 
   if (mode === "shadow-dom") {
-    css = transformForShadowDom(css);
+    const transformed = transformForShadowDom(scopedCss);
+    scopedCss = transformed.scopedCss;
+    globalCss = transformed.globalCss;
   }
 
   if (options.optimize) {
-    css = optimize(css, { minify: options.minify }).code;
+    scopedCss = optimize(scopedCss, { minify: options.minify }).code;
+    if (globalCss) {
+      globalCss = optimize(globalCss, { minify: options.minify }).code;
+    }
   }
+
+  const globalInjection =
+    options.injectGlobal && globalCss
+      ? `
+if (typeof document !== "undefined" && typeof CSSStyleSheet !== "undefined") {
+  const key = Symbol.for("unplugin-tailwind-scoped:global");
+  const registry = (globalThis[key] ??= new Set());
+  const globalCss = ${JSON.stringify(globalCss)};
+  if (!registry.has(globalCss)) {
+    registry.add(globalCss);
+    const globalSheet = new CSSStyleSheet();
+    globalSheet.replaceSync(globalCss);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, globalSheet];
+  }
+}`
+      : "";
 
   return `
 const sheet = typeof CSSStyleSheet !== "undefined" ? new CSSStyleSheet() : null;
-sheet?.replaceSync(${JSON.stringify(css)});
+sheet?.replaceSync(${JSON.stringify(scopedCss)});${globalInjection}
 export default sheet;
 `;
 }
