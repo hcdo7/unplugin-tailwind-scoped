@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - unplugin-tailwind-scoped@0.0.1
