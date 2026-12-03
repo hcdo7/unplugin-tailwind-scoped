@@ -1,6 +1,6 @@
 {
   "name": "unplugin-tailwind-scoped",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Import Tailwind CSS as scoped CSSStyleSheets universally.",
   "license": "MIT",
   "author": "hcdo",
