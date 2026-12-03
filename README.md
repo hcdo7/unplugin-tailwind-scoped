@@ -4,13 +4,18 @@
 
 Import Tailwind CSS as scoped `CSSStyleSheet` modules universally. Powered by [unplugin](https://github.com/unjs/unplugin).
 
+> [!WARNING]
+> **Early development:** This project is still in its early stages (`0.x`). APIs and behavior may change between versions, and some CSS / Shadow DOM edge cases (such as HMR in-place updates or bundler path aliases) may not be 100% functional yet.
+
 - Works with **Shadow DOM**, **Lit**, and **vanilla Web Components**
 - Zero global `<style>` or `.css` leakage — exports a constructable `CSSStyleSheet`
-- Full Tailwind CSS v4 support (`@theme`, `@utility`, `@apply`, `source(...)`)
+- Opt-in **Shadow DOM mode** (`?tailwind-scoped=shadow-dom`): rewrites `:root` (including modifiers like `:root.dark` and `:root[data-theme="dark"]`) to `:host` / `:host(...)`, and extracts `@property`, `@font-face`, and external `@import`
+- Full Tailwind CSS v4 support (`@theme`, `@utility`, `@apply`, `source(...)`, `@source not`)
+- SSR-safe (`typeof CSSStyleSheet !== "undefined"`)
 - Supports **Vite**, **Rollup**, **Rolldown**, **Webpack**, **Rspack**, and **esbuild**
 
 ```ts
-import tw from './tailwind.css?tailwind-scoped'
+import tw from './tailwind.css?tailwind-scoped=shadow-dom'
 
 // Vanilla Shadow DOM
 const shadow = this.attachShadow({ mode: 'open' })
@@ -135,14 +140,14 @@ Create your Tailwind CSS entry file as usual:
 }
 ```
 
-Import it with the `?tailwind-scoped` query wherever you need a `CSSStyleSheet`:
+Import it with `?tailwind-scoped` (plain `CSSStyleSheet`) or `?tailwind-scoped=shadow-dom` (Shadow DOM mode):
 
 ### Lit
 
 ```ts
 import { LitElement, html } from 'lit'
 import { customElement } from 'lit/decorators.js'
-import tw from './tailwind.css?tailwind-scoped'
+import tw from './tailwind.css?tailwind-scoped=shadow-dom'
 
 @customElement('my-card')
 export class MyCard extends LitElement {
@@ -150,7 +155,7 @@ export class MyCard extends LitElement {
 
   render() {
     return html`
-      <div class="rounded-2xl bg-zinc-900 p-6 text-white">
+      <div class="rounded-2xl bg-zinc-900 p-6 text-white shadow-lg">
         <button class="rounded-lg bg-brand px-4 py-2">Click me</button>
       </div>
     `
@@ -161,7 +166,7 @@ export class MyCard extends LitElement {
 ### Vanilla Web Component
 
 ```ts
-import tw from './tailwind.css?tailwind-scoped'
+import tw from './tailwind.css?tailwind-scoped=shadow-dom'
 
 class VanillaBadge extends HTMLElement {
   constructor() {
@@ -179,13 +184,27 @@ class VanillaBadge extends HTMLElement {
 customElements.define('vanilla-badge', VanillaBadge)
 ```
 
-### Multiple Themes & Scoped Sources
+### Modes (`sheet` vs `shadow-dom`)
 
-Each `.css?tailwind-scoped` file compiles into its own independent `CSSStyleSheet`. You can combine this with Tailwind v4's `source(...)` to scope scanning per directory:
+| Import query | Behavior |
+| :--- | :--- |
+| `?tailwind-scoped` | Uses the plugin's default `mode` (`"sheet"` by default) |
+| `?tailwind-scoped=sheet` | Plain `CSSStyleSheet` (suitable for `document.adoptedStyleSheets`); extracts external `@import` rules forbidden by `replaceSync()` |
+| `?tailwind-scoped=shadow-dom` | Adapts CSS for Shadow DOM: rewrites `:root`, `:root.dark`, `:root[attr]` and `html, :host` to `:host` / `:host(...)`, and extracts `@property`, `@font-face`, and external `@import` |
+
+### Multiple Themes & Hybrid Light/Shadow DOM
+
+Each `.css?tailwind-scoped` file compiles into its own independent `CSSStyleSheet`. If your app also uses global Tailwind CSS (`@tailwindcss/vite`), use Tailwind v4's `@source not` and `source(...)` to avoid duplicating utilities:
 
 ```css
-/* src/admin.css */
-@import "tailwindcss" source("./components/admin");
+/* src/global.css — Light DOM */
+@import "tailwindcss";
+@source not "./components";
+```
+
+```css
+/* src/shadow.css — Shadow DOM components */
+@import "tailwindcss" source("./components");
 
 @theme {
   --color-brand: #dc2626;
@@ -214,6 +233,14 @@ Or add it to `tsconfig.json`:
 
 ```ts
 TailwindScoped({
+  // Default mode for bare `?tailwind-scoped` imports: "sheet" | "shadow-dom" (default: "sheet")
+  mode: 'sheet',
+
+  // Inject extracted global-only rules (`@property`, `@font-face`, external `@import`)
+  // into `document.adoptedStyleSheets` / `document.head` once (deduplicated).
+  // Set to `true` if your app does not load Tailwind globally (default: false)
+  injectGlobal: false,
+
   // Optimize and minify the compiled CSS (default: true)
   optimize: true,
   // Or fine-grained control:
@@ -221,9 +248,11 @@ TailwindScoped({
 })
 ```
 
-## Examples
+## Examples & Playground
 
-Check out the working example in [`examples/vite-lit`](./examples/vite-lit):
+- **Online Playground (StackBlitz):** [Open `playground/`](https://stackblitz.com/github/hcdo7/unplugin-tailwind-scoped/tree/main/playground)
+- **Vite + Lit:** [`examples/vite-lit`](./examples/vite-lit)
+- **Vite + Vanilla JS:** [`examples/vite-vanilla`](./examples/vite-vanilla)
 
 ```bash
 pnpm --dir examples/vite-lit install
